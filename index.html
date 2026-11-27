@@ -157,7 +157,11 @@ main{min-height:0;overflow-y:auto;display:grid}
       <input class="inp" id="pUrl" placeholder="Base URL, e.g. https://api.example.com/v1" aria-label="Base URL">
       <input class="inp" id="pKey" type="password" placeholder="API key" aria-label="Provider API key">
       <input class="inp" id="pModel" placeholder="Model name" aria-label="Model name">
+      <button class="btn sec press" id="pLoad" type="button">Load models</button>
+      <p class="cap" id="pCount"></p>
+      <div class="chips" id="pModels" role="listbox" aria-label="Available models" style="max-height:12rem;overflow-y:auto"></div>
       <button class="btn press" id="pAdd">Add provider</button>
+      <button class="btn sec press" id="pCancel" type="button" hidden>Cancel editing</button>
       <div class="sec-t" style="margin:.5rem 0 0">Active provider</div>
       <div class="chips" role="tablist" id="provList"></div>
     </div>
@@ -177,7 +181,7 @@ const IC={
  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
  back:'<path d="M15 5l-7 7 7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-9 9"/>',
- send:'<path d="M5 12h14M13 6l6 6-6 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+ send:'<path d="M5 12h14M13 6l6 6-6 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',chev:'<path d="M9 5l7 7-7 7"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'};
 const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=svg(e.dataset.i));
@@ -372,18 +376,42 @@ $('#keyTest').onclick=async()=>{
 };
 function renderProv(){
   const all=[{id:'gemini',name:'Gemini'},...S.providers];
-  $('#provList').innerHTML=all.map(p=>`<span style="display:inline-flex;gap:.25rem"><button class="chip press" role="tab" data-p="${p.id}" aria-selected="${S.active===p.id}">${esc(p.name)}</button>${p.id!=='gemini'?`<button class="ib press" style="width:2.25rem;height:2.25rem" data-x="${p.id}" aria-label="Remove ${esc(p.name)}">${svg('x')}</button>`:''}</span>`).join('');
+  $('#provList').innerHTML=all.map(p=>`<span style="display:inline-flex;gap:.25rem"><button class="chip press" role="tab" data-p="${p.id}" aria-selected="${S.active===p.id}">${esc(p.name)}</button>${p.id!=='gemini'?`<button class="ib press" style="width:2.25rem;height:2.25rem" data-e="${p.id}" aria-label="Edit ${esc(p.name)}">${svg('edit')}</button><button class="ib press" style="width:2.25rem;height:2.25rem" data-x="${p.id}" aria-label="Remove ${esc(p.name)}">${svg('x')}</button>`:''}</span>`).join('');
 }
 $('#provList').onclick=e=>{
-  const p=e.target.closest('[data-p]'),x=e.target.closest('[data-x]');
+  const p=e.target.closest('[data-p]'),x=e.target.closest('[data-x]'),ed=e.target.closest('[data-e]');
+  if(ed){const v=S.providers.find(q=>q.id===ed.dataset.e);if(v){editId=v.id;$('#pName').value=v.name;$('#pUrl').value=v.url;$('#pKey').value=v.key;$('#pModel').value=v.model;$('#pAdd').textContent='Save changes';$('#pCancel').hidden=false;$('#pName').scrollIntoView({behavior:'smooth',block:'center'});$('#pName').focus()}return}
   if(p)S.active=p.dataset.p;
-  if(x){S.providers=S.providers.filter(v=>v.id!==x.dataset.x);if(S.active===x.dataset.x)S.active='gemini'}
+  if(x){if(editId===x.dataset.x)resetForm();S.providers=S.providers.filter(v=>v.id!==x.dataset.x);if(S.active===x.dataset.x)S.active='gemini'}
   save();renderProv();
 };
+let editId=null;
+function resetForm(){editId=null;['pName','pUrl','pKey','pModel'].forEach(i=>$('#'+i).value='');$('#pAdd').textContent='Add provider';$('#pCancel').hidden=true;$('#pModels').innerHTML='';$('#pCount').textContent=''}
+$('#pCancel').onclick=resetForm;
 $('#pAdd').onclick=()=>{
-  const p={id:'p'+Date.now(),name:$('#pName').value.trim(),url:$('#pUrl').value.trim(),key:$('#pKey').value.trim(),model:$('#pModel').value.trim()};
-  if(!p.name||!p.url||!p.key||!p.model)return toast('Fill in all four fields');
-  S.providers.push(p);S.active=p.id;save();renderProv();['pName','pUrl','pKey','pModel'].forEach(i=>$('#'+i).value='');toast('Provider added');
+  const v={name:$('#pName').value.trim(),url:$('#pUrl').value.trim(),key:$('#pKey').value.trim(),model:$('#pModel').value.trim()};
+  if(!v.name||!v.url||!v.key||!v.model)return toast('Fill in all four fields');
+  if(editId){Object.assign(S.providers.find(q=>q.id===editId),v);S.active=editId;toast('Changes saved')}
+  else{const p={id:'p'+Date.now(),...v};S.providers.push(p);S.active=p.id;toast('Provider added')}
+  save();renderProv();resetForm();
+};
+$('#pLoad').onclick=async()=>{
+  const url=$('#pUrl').value.trim().replace(/\/$/,''),key=$('#pKey').value.trim();
+  if(!url||!key)return toast('Enter base URL and API key first');
+  $('#pCount').textContent='Loading...';$('#pModels').innerHTML='';
+  try{
+    const r=await fetch(url+'/models',{headers:{Authorization:'Bearer '+key}});
+    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+    const ids=(j.data||j.models||[]).map(m=>m.id||m.name).filter(Boolean).sort();
+    if(!ids.length)throw new Error('No models returned');
+    $('#pCount').textContent=ids.length+' models available. Tap one to use it.';
+    $('#pModels').innerHTML=ids.map(i=>`<button type="button" class="chip press" role="option" data-m="${esc(i)}" aria-selected="false">${esc(i)}</button>`).join('');
+  }catch(e){$('#pCount').textContent='';toast('Could not load models: '+String(e.message).slice(0,70))}
+};
+$('#pModels').onclick=e=>{
+  const b=e.target.closest('[data-m]');if(!b)return;
+  $('#pModel').value=b.dataset.m;
+  document.querySelectorAll('#pModels .chip').forEach(x=>x.setAttribute('aria-selected',x===b));
 };
 function applyTheme(){document.documentElement.dataset.theme=S.theme;$('#themeSw').setAttribute('aria-checked',S.theme==='light')}
 $('#themeSw').onclick=()=>{S.theme=S.theme==='light'?'dark':'light';save();applyTheme()};
