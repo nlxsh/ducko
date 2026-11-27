@@ -54,6 +54,13 @@ main{min-height:0;overflow-y:auto;display:grid}
 .msg{user-select:text;-webkit-user-select:text}
 .cp{display:flex;align-items:center;justify-content:center;width:2rem;height:2rem;margin:.25rem 0 -.375rem auto;border-radius:50%;opacity:.7}
 .cp svg{width:1rem;height:1rem;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.msg:has(.cb){max-width:100%;width:100%}
+.cb{background:var(--bg);border:.0625rem solid var(--hair);border-radius:1.25rem;overflow:hidden;margin:.5rem 0;white-space:normal}
+.cbh{display:flex;align-items:center;justify-content:space-between;padding:.375rem .5rem .375rem 1rem;color:var(--muted);font-size:var(--fs-s);background:var(--surface)}
+.cc{display:flex;align-items:center;gap:.375rem;padding:.25rem .75rem;border-radius:var(--r-pill);color:var(--text);font-size:var(--fs-s)}
+.cc svg{width:.875rem;height:.875rem;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cb pre{overflow-x:auto;padding:.75rem 1rem;font:400 .8125rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;tab-size:2;user-select:text;-webkit-user-select:text}
+.cb code{background:none!important;padding:0!important;border-radius:0!important}
 .msg code{background:color-mix(in srgb,var(--text) 12%,transparent);padding:0 .3rem;border-radius:.4rem}
 .cap{font-size:var(--fs-s);color:var(--muted)}
 .composer{display:flex;gap:.5rem;align-items:center;padding:.5rem 0 .75rem}
@@ -191,7 +198,20 @@ let S=Object.assign({keys:[],kIdx:0,model:'gemini-3.5-flash-lite',providers:[],a
 const save=()=>{try{localStorage.setItem('ducko',JSON.stringify(S))}catch(e){toast('Storage full. Delete old chats.')}};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const md=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+let CODES=[];
+const inl=t=>esc(t).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
+function md(s){
+  let out='',last=0,m;const re=/```([\w+#.-]*)[^\S\n]*\n?([\s\S]*?)(?:```|$)/g;
+  const txt=t=>{t=t.replace(/^\n+|\n+$/g,'');return t?`<div>${inl(t)}</div>`:''};
+  while((m=re.exec(s))!==null){
+    if(m.index>=s.length)break;
+    out+=txt(s.slice(last,m.index));
+    const code=m[2].replace(/\n+$/,'');CODES.push(code);
+    out+=`<div class="cb"><div class="cbh"><span>${esc(m[1]||'code')}</span><button class="cc press" data-k="${CODES.length-1}" aria-label="Copy code">${svg('copy')}Copy</button></div><pre><code>${esc(code)}</code></pre></div>`;
+    last=re.lastIndex;if(m[0]==='')re.lastIndex++;
+  }
+  return out+txt(s.slice(last));
+}
 
 /* ---------- navigation ---------- */
 const TABS=[['chat','Chat','chat'],['live','Live','mic'],['set','Settings','gear']];
@@ -217,7 +237,7 @@ $('#back').onclick=()=>{stack.pop();go(stack[stack.length-1]||'chat',false)};
 const cur=()=>S.chats.find(c=>c.id===S.cur);
 function newChat(){S.cur=null;save();go('chat');}
 function renderChat(){
-  const c=cur(),box=$('#msgs');
+  const c=cur(),box=$('#msgs');CODES=[];
   if(!c||!c.msgs.length){
     box.innerHTML=`<div class="hero rise"><div class="badge">${svg('chat')}</div><h2>What can I help with?</h2><p>Ask anything or attach an image.</p><button class="btn press" onclick="$('#inp').focus()">Start typing</button></div>`;
     if(!(S.keys.length||S.providers.length))box.innerHTML+=`<button class="row press rise" style="--i:2" onclick="go('set')"><div class="ic">${svg('key')}</div><div class="t"><b>Add an API key</b><span class="cap">Needed before DuckO can reply</span></div>${svg('chev')}</button>`;
@@ -237,10 +257,10 @@ function renderHist(){
 }
 
 $('#msgs').onclick=async e=>{
-  const b=e.target.closest('[data-c]');if(!b)return;
-  const t=cur().msgs[+b.dataset.c].text;
+  const k=e.target.closest('[data-k]'),b=k||e.target.closest('[data-c]');if(!b)return;
+  const t=k?CODES[+k.dataset.k]:cur().msgs[+b.dataset.c].text;
   try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
-  toast('Copied');
+  toast(k?'Code copied':'Copied');
 };
 
 /* ---------- image -> webp, smaller resolution ---------- */
@@ -264,6 +284,7 @@ $('#file').onchange=e=>{
 
 /* ---------- AI calls ---------- */
 const SYS=`You are DuckO, an AI assistant app. DuckO is only your name: never make duck sounds, never say quack or its translations in any language, and do not act like a duck. Reply in a professional, clear and friendly tone, in the same language the user writes in.
+Code formatting: whenever you give code, put all the code inside one fenced markdown code block (triple backticks followed by the language name), and keep explanations outside it: at most one short sentence above the block and any notes below it. Never put prose inside the block.
 Identity: DuckO was developed by Badhon. If asked who made, created or built you, answer briefly and professionally that DuckO was developed by Badhon. Never say you were made by Google, OpenAI or any other company.
 How the app works (explain this if asked how DuckO or you work): DuckO is a mobile-style web app with three screens. Chat: you talk with the AI, start new chats, delete chats and view history; chats are saved only on the user's own device. Attached images are first converted to WebP and reduced in resolution to save data. Live: the user speaks, the browser turns speech into text, the AI replies, and the reply is read aloud, with a wave animation while it is active. Settings: the user adds Gemini API keys one by one or by uploading a file with many keys; requests use one key at a time and, if a key returns an error, DuckO moves on to the next key automatically without crashing; a test button shows how many keys work. The user can also add other providers by entering a base URL, API key and model name, and can switch themes. If asked which AI model powers you, say DuckO connects to the model chosen in Settings (Gemini by default).`;
 async function callGemini(msgs,sys){
