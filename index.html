@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DuckO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --font:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --bg:#0B0B0C;--surface:#1A1A1C;--text:#F5F4F0;--accent:#F3F2EE;--accent-dark:#8B8B88;--on-accent:#0B0B0C;
+  --muted:color-mix(in srgb,var(--text) 55%,var(--bg));
+  --hair:color-mix(in srgb,var(--text) 9%,transparent);
+  --shadow:0 1.5rem 3rem -1rem rgba(0,0,0,.45),0 .5rem 1rem -.5rem rgba(0,0,0,.25);
+  --r-card:1.875rem;--r-pill:9999rem;--pad:1.25rem;--gap:.5rem;--dur:200ms;--ease:cubic-bezier(.2,.8,.2,1);
+  --fs-h:clamp(1.5rem,calc(1.1rem + 1.6vw),2.25rem);--fs-b:clamp(.9375rem,calc(.85rem + .4vw),1.0625rem);--fs-s:clamp(.75rem,calc(.7rem + .25vw),.875rem);
+}
+[data-theme=light]{--bg:#F4F3EF;--surface:#FFFFFF;--text:#141414;--accent:#141414;--accent-dark:#3a3a38;--on-accent:#F5F4F0;--shadow:0 1.5rem 3rem -1rem rgba(20,20,20,.18),0 .5rem 1rem -.5rem rgba(20,20,20,.08)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{max-width:100vw;overflow-x:hidden;height:100%}
+body{font:400 var(--fs-b)/1.5 var(--font);background:var(--bg);color:var(--text);display:grid;grid-template-rows:1fr auto;transition:background var(--dur)}
+img,video{max-width:100%;height:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:.1875rem solid var(--accent);outline-offset:.125rem}
+.app{display:grid;grid-template-rows:auto 1fr;min-height:0;max-width:48rem;width:100%;margin:0 auto;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:.75rem;padding:1rem var(--pad) .5rem}
+header h1{font-size:var(--fs-h);font-weight:800;flex:1;letter-spacing:-.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;background:var(--surface);box-shadow:var(--shadow);border:.0625rem solid var(--hair);flex:none}
+.ib svg,.ic svg{width:1.25rem;height:1.25rem;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.solid{background:var(--accent)}.ib.solid svg{stroke:var(--on-accent)}
+.press{transition:transform 150ms ease-out,background var(--dur)}.press:active{transform:scale(.94)}
+main{min-height:0;overflow-y:auto;display:grid}
+.screen{display:none;grid-template-rows:1fr auto;min-height:0;padding:0 var(--pad)}
+.screen.on{display:grid}
+.scroll{overflow-y:auto;min-height:0;padding:.5rem 0 1rem;display:flex;flex-direction:column;gap:var(--gap)}
+.scroll>*{flex:none}
+.rise{opacity:0;transform:translateY(.75rem);animation:rise 450ms var(--ease) forwards;animation-delay:calc(var(--i,0)*60ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+.card{background:var(--surface);border-radius:var(--r-card);border:.0625rem solid var(--hair);box-shadow:var(--shadow);padding:1.25rem}
+.hero{background:var(--accent);color:var(--on-accent);border-radius:var(--r-card);padding:1.5rem;display:grid;gap:.75rem;justify-items:start;box-shadow:var(--shadow)}
+.hero h2{font-size:var(--fs-h);font-weight:800;line-height:1.15}.hero p{opacity:.7}
+.badge{width:3rem;height:3rem;border-radius:50%;background:var(--on-accent);display:grid;place-items:center}
+.badge svg{width:1.5rem;height:1.5rem;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{background:var(--accent);color:var(--on-accent);border-radius:var(--r-pill);padding:.75rem 1.5rem;font-weight:700}
+.hero .btn{background:var(--on-accent);color:var(--accent)}
+.btn.sec{background:var(--surface);color:var(--text);border:.0625rem solid var(--hair)}
+.msg{max-width:85%;padding:.75rem 1rem;border-radius:1.5rem;background:var(--surface);border:.0625rem solid var(--hair);overflow-wrap:anywhere;white-space:pre-wrap;animation:rise 300ms var(--ease)}
+.msg.u{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-bottom-right-radius:.5rem}
+.msg.a{align-self:flex-start;border-bottom-left-radius:.5rem}
+.msg img{border-radius:1rem;display:block;margin-bottom:.5rem}
+.msg{user-select:text;-webkit-user-select:text}
+.cp{display:flex;align-items:center;justify-content:center;width:2rem;height:2rem;margin:.25rem 0 -.375rem auto;border-radius:50%;opacity:.7}
+.cp svg{width:1rem;height:1rem;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.msg code{background:color-mix(in srgb,var(--text) 12%,transparent);padding:0 .3rem;border-radius:.4rem}
+.cap{font-size:var(--fs-s);color:var(--muted)}
+.composer{display:flex;gap:.5rem;align-items:center;padding:.5rem 0 .75rem}
+.inp{flex:1;min-width:0;background:var(--surface);border:.0625rem solid var(--hair);border-radius:var(--r-pill);padding:.8rem 1.25rem;outline:0;transition:box-shadow var(--dur)}
+.inp::placeholder{color:var(--muted)}
+.inp:focus{box-shadow:0 0 0 .1875rem var(--accent)}
+.row{display:flex;align-items:center;gap:1rem;background:var(--surface);border-radius:var(--r-card);border:.0625rem solid var(--hair);padding:1rem 1.25rem;width:100%;text-align:left;box-shadow:var(--shadow)}
+.row .ic{width:2.75rem;height:2.75rem;border-radius:50%;background:var(--bg);display:grid;place-items:center;flex:none}
+.row .t{flex:1;min-width:0}.row .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw{width:3.25rem;height:1.875rem;border-radius:var(--r-pill);background:color-mix(in srgb,var(--text) 18%,var(--bg));position:relative;flex:none;transition:background var(--dur)}
+.sw::after{content:"";position:absolute;top:.25rem;left:.25rem;width:1.375rem;height:1.375rem;border-radius:50%;background:#fff;transition:transform var(--dur)}
+.sw[aria-checked=true]{background:var(--accent)}.sw[aria-checked=true]::after{transform:translateX(1.375rem)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{padding:.5rem 1.1rem;border-radius:var(--r-pill);background:var(--surface);border:.0625rem solid var(--hair)}
+.chip[aria-selected=true]{background:var(--accent);color:var(--on-accent);font-weight:700}
+.sec-t{font-weight:800;margin:1rem 0 .25rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem}
+.stack{display:grid;gap:.5rem}
+.mic{width:clamp(7rem,30vw,9rem);height:clamp(7rem,30vw,9rem);border-radius:50%;background:var(--accent);display:grid;place-items:center;margin:1rem auto;box-shadow:var(--shadow);justify-self:center}
+.mic svg{width:40%;height:40%;stroke:var(--on-accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wave{display:flex;align-items:center;justify-content:center;gap:.25rem;height:3.5rem;margin:-.25rem 0 .25rem}
+.wave span{width:.25rem;height:100%;border-radius:var(--r-pill);background:var(--accent);transform:scaleY(.1);opacity:.5;transition:opacity var(--dur)}
+.wave.live span{opacity:1;--k:.55;animation:wv var(--d) ease-in-out infinite;animation-delay:var(--dl)}
+.wave.speak span{--k:1;animation-duration:calc(var(--d)*.65)}
+@keyframes wv{0%,100%{transform:scaleY(.1)}50%{transform:scaleY(calc(var(--a)*var(--k)))}}
+@media (prefers-reduced-motion:reduce){.wave.live span{animation:none!important;transform:scaleY(.5)}}
+.mic.live{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.94)}}
+.ok{color:var(--accent);font-weight:700}.bad{color:var(--muted);text-decoration:line-through}
+.dock{justify-self:center;display:flex;gap:.25rem;padding:.375rem;background:var(--surface);border-radius:var(--r-pill);border:.0625rem solid var(--hair);box-shadow:var(--shadow);margin:.5rem 0 calc(.75rem + env(safe-area-inset-bottom))}
+.dock button{display:flex;align-items:center;height:3rem;padding:0 .875rem;border-radius:var(--r-pill);gap:0;transition:padding 350ms var(--ease),background 350ms var(--ease),transform 150ms}
+.dock button:active{transform:scale(.94)}
+.dock svg{width:1.375rem;height:1.375rem;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dock span{max-width:0;overflow:hidden;white-space:nowrap;font-weight:700;color:var(--on-accent);transition:max-width 350ms var(--ease),margin 350ms var(--ease)}
+.dock button[aria-selected=true]{background:var(--accent);padding:0 1.25rem}
+.dock button[aria-selected=true] svg{stroke:var(--on-accent)}
+.dock button[aria-selected=true] span{max-width:6rem;margin-left:.5rem}
+.toast{position:fixed;left:50%;bottom:calc(5.5rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--accent);color:var(--on-accent);padding:.6rem 1.25rem;border-radius:var(--r-pill);font-weight:700;opacity:0;pointer-events:none;transition:opacity var(--dur);max-width:90%;text-align:center}
+.toast.on{opacity:1}
+.prev{display:none;align-items:center;gap:.5rem}.prev.on{display:flex}.prev img{height:3rem;width:auto;border-radius:.75rem}
+@media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}.rise{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <button class="ib press" id="back" aria-label="Back" hidden></button>
+  <h1 id="title">DuckO</h1>
+  <span id="hdrActions" style="display:flex;gap:.5rem"></span>
+</header>
+<main>
+<!-- Screen 1: Chat -->
+<section class="screen on" id="s-chat" aria-label="Chat">
+  <div class="scroll" id="msgs"></div>
+  <div>
+    <div class="prev" id="prev"><img id="prevImg" alt="Selected image"><span class="cap" id="prevInfo"></span><button class="ib press" id="prevX" aria-label="Remove image"></button></div>
+    <form class="composer" id="form">
+      <input type="file" id="file" accept="image/*" hidden>
+      <button type="button" class="ib press" id="attach" aria-label="Attach image"></button>
+      <input class="inp" id="inp" placeholder="Message DuckO" autocomplete="off" aria-label="Message">
+      <button class="ib solid press" id="send" aria-label="Send"></button>
+    </form>
+  </div>
+</section>
+<!-- History -->
+<section class="screen" id="s-hist" aria-label="History"><div class="scroll" id="histList"></div><span></span></section>
+<!-- Screen 2: Live -->
+<section class="screen" id="s-live" aria-label="Live voice">
+  <div class="scroll">
+    <div class="hero rise" style="--i:0"><div class="badge" data-i="mic"></div><h2>Talk with DuckO</h2><p>Tap the mic, speak, and listen to the reply.</p></div>
+    <button class="mic press" id="mic" aria-label="Start or stop live talk"></button>
+    <div class="wave" id="wave" aria-hidden="true"></div>
+    <p class="cap" id="liveStat" style="text-align:center">Tap to start</p>
+    <div class="sec-t">Language</div>
+    <select class="inp" id="lang"><option value="bn-BD">বাংলা</option><option value="en-US">English</option><option value="hi-IN">हिन्दी</option></select>
+    <div class="card cap" id="liveLog" style="min-height:4rem;margin-top:.5rem"></div>
+  </div>
+  <span></span>
+</section>
+<!-- Screen 3: Settings -->
+<section class="screen" id="s-set" aria-label="Settings">
+  <div class="scroll">
+    <div class="row rise" style="--i:0"><div class="ic" data-i="moon"></div><div class="t"><b>Light theme</b><span class="cap">Switch between dark and light</span></div><button class="sw" id="themeSw" role="switch" aria-checked="false" aria-label="Light theme"></button></div>
+
+    <div class="sec-t">Gemini API keys</div>
+    <div class="card stack rise" style="--i:1">
+      <label class="cap" for="model">Model</label>
+      <input class="inp" id="model" value="gemini-3.5-flash-lite">
+      <div class="composer" style="padding:0"><input class="inp" id="keyIn" type="password" placeholder="Paste one API key" aria-label="API key"><button class="btn press" id="keyAdd">Add</button></div>
+      <input type="file" id="keyFile" accept=".txt,.csv,.json,text/*" hidden>
+      <button class="btn sec press" id="keyUp">Upload a file with many keys</button>
+      <button class="btn press" id="keyTest">Test all keys</button>
+      <p class="cap" id="testSum"></p>
+      <div class="stack" id="keyList"></div>
+    </div>
+
+    <div class="sec-t">Other providers</div>
+    <div class="card stack rise" style="--i:2">
+      <p class="cap">Add any provider to use with DuckO. Enter its base URL, API key and model name.</p>
+      <input class="inp" id="pName" placeholder="Name" aria-label="Provider name">
+      <input class="inp" id="pUrl" placeholder="Base URL, e.g. https://api.example.com/v1" aria-label="Base URL">
+      <input class="inp" id="pKey" type="password" placeholder="API key" aria-label="Provider API key">
+      <input class="inp" id="pModel" placeholder="Model name" aria-label="Model name">
+      <button class="btn press" id="pAdd">Add provider</button>
+      <div class="sec-t" style="margin:.5rem 0 0">Active provider</div>
+      <div class="chips" role="tablist" id="provList"></div>
+    </div>
+  </div>
+  <span></span>
+</section>
+</main>
+</div>
+<nav class="dock" role="tablist" aria-label="Screens" id="dock"></nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const IC={
+ chat:'<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+ back:'<path d="M15 5l-7 7 7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-9 9"/>',
+ send:'<path d="M5 12h14M13 6l6 6-6 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+ moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',chev:'<path d="M9 5l7 7-7 7"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'};
+const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=svg(e.dataset.i));
+
+/* ---------- state ---------- */
+let S=Object.assign({keys:[],kIdx:0,model:'gemini-3.5-flash-lite',providers:[],active:'gemini',theme:'dark',chats:[],cur:null,style:'normal',lang:'bn-BD'},JSON.parse(localStorage.getItem('ducko')||'{}'));
+const save=()=>{try{localStorage.setItem('ducko',JSON.stringify(S))}catch(e){toast('Storage full. Delete old chats.')}};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const md=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+
+/* ---------- navigation ---------- */
+const TABS=[['chat','Chat','chat'],['live','Live','mic'],['set','Settings','gear']];
+let stack=['chat'],view='chat';
+$('#dock').innerHTML=TABS.map(t=>`<button role="tab" class="press" data-t="${t[0]}" aria-label="${t[1]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('');
+$('#back').innerHTML=svg('back');
+function go(v,push=true){
+  if(view==='live'&&v!=='live')stopLive();
+  if(v==='chat'&&push)stack=['chat'];else if(push&&stack[stack.length-1]!==v)stack.push(v);
+  view=v;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+v));
+  document.querySelectorAll('#dock button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===v||(v==='hist'&&b.dataset.t==='chat')));
+  $('#title').textContent={chat:'DuckO',hist:'History',live:'Live talk',set:'Settings'}[v];
+  $('#back').hidden=v==='chat';
+  $('#hdrActions').innerHTML=v==='chat'?`<button class="ib press" id="hBtn" aria-label="History">${svg('clock')}</button><button class="ib solid press" id="nBtn" aria-label="New chat">${svg('plus')}</button>`:'';
+  if(v==='chat'){$('#hBtn').onclick=()=>go('hist');$('#nBtn').onclick=newChat;renderChat()}
+  if(v==='hist')renderHist();
+}
+$('#dock').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+$('#back').onclick=()=>{stack.pop();go(stack[stack.length-1]||'chat',false)};
+
+/* ---------- chats ---------- */
+const cur=()=>S.chats.find(c=>c.id===S.cur);
+function newChat(){S.cur=null;save();go('chat');}
+function renderChat(){
+  const c=cur(),box=$('#msgs');
+  if(!c||!c.msgs.length){
+    box.innerHTML=`<div class="hero rise"><div class="badge">${svg('chat')}</div><h2>What can I help with?</h2><p>Ask anything or attach an image.</p><button class="btn press" onclick="$('#inp').focus()">Start typing</button></div>`;
+    if(!(S.keys.length||S.providers.length))box.innerHTML+=`<button class="row press rise" style="--i:2" onclick="go('set')"><div class="ic">${svg('key')}</div><div class="t"><b>Add an API key</b><span class="cap">Needed before DuckO can reply</span></div>${svg('chev')}</button>`;
+    return;
+  }
+  box.innerHTML=c.msgs.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}">${m.img?`<img src="${m.img}" alt="Uploaded image">`:''}${md(m.text||'')}${m.text?`<button class="cp press" data-c="${i}" aria-label="Copy message">${svg('copy')}</button>`:''}</div>`).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function renderHist(){
+  const l=$('#histList');
+  l.innerHTML=S.chats.length?S.chats.map(c=>`<div class="row"><button class="t press" style="text-align:left" data-o="${c.id}"><b>${esc(c.title)}</b><span class="cap">${c.msgs.length} messages</span></button><button class="ib press" data-d="${c.id}" aria-label="Delete chat">${svg('trash')}</button></div>`).join(''):'<p class="cap">No chats yet. Start a new one.</p>';
+  l.onclick=e=>{
+    const o=e.target.closest('[data-o]'),d=e.target.closest('[data-d]');
+    if(o){S.cur=+o.dataset.o;save();stack.pop();go('chat',false)}
+    if(d){S.chats=S.chats.filter(c=>c.id!==+d.dataset.d);if(S.cur===+d.dataset.d)S.cur=null;save();renderHist()}
+  };
+}
+
+$('#msgs').onclick=async e=>{
+  const b=e.target.closest('[data-c]');if(!b)return;
+  const t=cur().msgs[+b.dataset.c].text;
+  try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+  toast('Copied');
+};
+
+/* ---------- image -> webp, smaller resolution ---------- */
+let pending=null;
+$('#attach').innerHTML=svg('img');$('#send').innerHTML=svg('send');$('#prevX').innerHTML=svg('x');
+$('#attach').onclick=()=>$('#file').click();
+$('#prevX').onclick=()=>{pending=null;$('#prev').classList.remove('on')};
+$('#file').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const im=new Image();im.onload=()=>{
+    const m=1024,r=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+    cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);
+    cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+    pending=cv.toDataURL('image/webp',.8);
+    $('#prevImg').src=pending;$('#prevInfo').textContent=`WebP, ${cv.width}x${cv.height}, ${Math.round(pending.length*.75/1024)} KB`;
+    $('#prev').classList.add('on');URL.revokeObjectURL(im.src);
+  };
+  im.onerror=()=>toast('Could not read this image');
+  im.src=URL.createObjectURL(f);
+};
+
+/* ---------- AI calls ---------- */
+const SYS=`You are DuckO, an AI assistant app. DuckO is only your name: never make duck sounds, never say quack or its translations in any language, and do not act like a duck. Reply in a professional, clear and friendly tone, in the same language the user writes in.
+Identity: DuckO was developed by Badhon. If asked who made, created or built you, answer briefly and professionally that DuckO was developed by Badhon. Never say you were made by Google, OpenAI or any other company.
+How the app works (explain this if asked how DuckO or you work): DuckO is a mobile-style web app with three screens. Chat: you talk with the AI, start new chats, delete chats and view history; chats are saved only on the user's own device. Attached images are first converted to WebP and reduced in resolution to save data. Live: the user speaks, the browser turns speech into text, the AI replies, and the reply is read aloud, with a wave animation while it is active. Settings: the user adds Gemini API keys one by one or by uploading a file with many keys; requests use one key at a time and, if a key returns an error, DuckO moves on to the next key automatically without crashing; a test button shows how many keys work. The user can also add other providers by entering a base URL, API key and model name, and can switch themes. If asked which AI model powers you, say DuckO connects to the model chosen in Settings (Gemini by default).`;
+async function callGemini(msgs,sys){
+  const n=S.keys.length;if(!n)throw new Error('No Gemini API key. Add one in Settings.');
+  const contents=msgs.map(m=>{const p=[];if(m.text)p.push({text:m.text});if(m.img)p.push({inline_data:{mime_type:'image/webp',data:m.img.split(',')[1]}});return{role:m.role==='user'?'user':'model',parts:p}});
+  let err='';
+  for(let i=0;i<n;i++){                       // one key at a time, rotate on any error
+    const idx=(S.kIdx+i)%n;
+    try{
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.keys[idx]},body:JSON.stringify({contents,systemInstruction:{parts:[{text:sys}]}})});
+      const j=await r.json();
+      if(!r.ok)throw new Error(j.error?.message||r.status);
+      const t=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('');
+      if(!t)throw new Error('Empty response');
+      S.kIdx=idx;save();return t;
+    }catch(e){err=e.message;}
+  }
+  throw new Error('All keys failed: '+err);
+}
+async function callOther(p,msgs,sys){
+  const messages=[{role:'system',content:sys},...msgs.map(m=>({role:m.role==='user'?'user':'assistant',content:m.img?[{type:'text',text:m.text||''},{type:'image_url',image_url:{url:m.img}}]:(m.text||'')}))];
+  const r=await fetch(p.url.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+p.key},body:JSON.stringify({model:p.model,messages})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+  return j.choices[0].message.content;
+}
+async function ask(msgs,sys){
+  const p=S.providers.find(x=>x.id===S.active);
+  return p?callOther(p,msgs,sys):callGemini(msgs,sys);
+}
+
+/* ---------- send ---------- */
+let busy=false;
+$('#form').onsubmit=async e=>{
+  e.preventDefault();
+  const text=$('#inp').value.trim();if((!text&&!pending)||busy)return;
+  if(!cur()){const n={id:Date.now(),title:'New chat',msgs:[]};S.chats.unshift(n);S.cur=n.id}
+  const c=cur();c.msgs.push({role:'user',text,img:pending});
+  if(c.title==='New chat')c.title=(text||'Image').slice(0,32);
+  $('#inp').value='';pending=null;$('#prev').classList.remove('on');
+  save();renderChat();busy=true;
+  $('#msgs').insertAdjacentHTML('beforeend','<div class="msg a cap" id="typing">Thinking...</div>');$('#msgs').scrollTop=1e9;
+  try{c.msgs.push({role:'ai',text:await ask(c.msgs,SYS)})}
+  catch(err){c.msgs.push({role:'ai',text:'Error: '+err.message})}
+  busy=false;save();renderChat();
+};
+
+/* ---------- live voice ---------- */
+$('#lang').value=S.lang;$('#lang').onchange=e=>{S.lang=e.target.value;save()};
+$('#mic').innerHTML=svg('mic');
+$('#wave').innerHTML=Array.from({length:27},(_,i)=>{const c=1-Math.abs(i-13)/14;return `<span style="--a:${(.25+.75*c*(.6+Math.random()*.4)).toFixed(2)};--d:${(.7+Math.random()*.6).toFixed(2)}s;--dl:-${(Math.random()*1.2).toFixed(2)}s"></span>`}).join('');
+let live=false,rec=null,liveMsgs=[];
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function speak(t){
+  return new Promise(res=>{
+    const u=new SpeechSynthesisUtterance(t.replace(/[*`#]/g,''));u.lang=S.lang;
+    const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(S.lang.slice(0,2)));
+    if(v)u.voice=v;const done=()=>{$('#wave').classList.remove('speak');res()};u.onend=u.onerror=done;$('#wave').classList.add('speak');speechSynthesis.speak(u);
+  });
+}
+function listen(){
+  if(!live)return;
+  rec=new SR();rec.lang=S.lang;rec.interimResults=false;
+  $('#liveStat').textContent='Listening...';
+  rec.onresult=async e=>{
+    const said=e.results[0][0].transcript;rec.onend=null;
+    log('You: '+said);$('#liveStat').textContent='Thinking...';
+    liveMsgs.push({role:'user',text:said});
+    try{
+      const a=await ask(liveMsgs.slice(-10),SYS+' Keep replies short and spoken-style.');
+      liveMsgs.push({role:'ai',text:a});log('DuckO: '+a);
+      $('#liveStat').textContent='Speaking...';await speak(a);
+    }catch(err){log('Error: '+err.message);toast(err.message);live=false;return stopLive()}
+    listen();
+  };
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){toast('Microphone permission denied');stopLive()}};
+  rec.onend=()=>{if(live)setTimeout(listen,300)};
+  try{rec.start()}catch(e){}
+}
+const log=t=>{const l=$('#liveLog');l.innerHTML=`<div>${esc(t)}</div>`+l.innerHTML};
+function stopLive(){live=false;$('#wave').classList.remove('live','speak');try{rec&&(rec.onend=null,rec.abort())}catch(e){}speechSynthesis.cancel();$('#mic').classList.remove('live');$('#liveStat').textContent='Tap to start'}
+$('#mic').onclick=()=>{
+  if(live)return stopLive();
+  if(!SR)return toast('Speech recognition is not supported in this browser');
+  live=true;$('#mic').classList.add('live');$('#wave').classList.add('live');listen();
+};
+
+/* ---------- settings ---------- */
+const mask=k=>k.slice(0,4)+'••••'+k.slice(-4);
+function renderKeys(res){
+  $('#keyList').innerHTML=S.keys.map((k,i)=>`<div class="row" style="box-shadow:none"><div class="t"><b>${mask(k)}</b><span class="cap ${res?(res[i]?'ok':'bad'):''}">${res?(res[i]?'Working':'Failed: '+res.err[i]):'Not tested'}</span></div><button class="ib press" data-k="${i}" aria-label="Remove key">${svg('trash')}</button></div>`).join('');
+}
+$('#keyList').onclick=e=>{const b=e.target.closest('[data-k]');if(b){S.keys.splice(+b.dataset.k,1);S.kIdx=0;save();renderKeys();$('#testSum').textContent=''}};
+const addKeys=a=>{const n=S.keys.length;S.keys=[...new Set([...S.keys,...a])];save();renderKeys();toast(`${S.keys.length-n} key(s) added`)};
+$('#keyAdd').onclick=()=>{const v=$('#keyIn').value.trim();if(v)addKeys([v]);$('#keyIn').value=''};
+$('#keyUp').onclick=()=>$('#keyFile').click();
+$('#keyFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;addKeys((await f.text()).split(/[\s,;"'\[\]{}]+/).filter(x=>x.length>=20))};
+$('#model').value=S.model;$('#model').onchange=e=>{S.model=e.target.value.trim()||'gemini-3.5-flash-lite';save()};
+$('#keyTest').onclick=async()=>{
+  if(!S.keys.length)return toast('Add a key first');
+  const res=[];res.err=[];$('#testSum').textContent='Testing...';
+  for(const k of S.keys){
+    try{
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{parts:[{text:'Hi'}]}],generationConfig:{maxOutputTokens:8}})});
+      const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+      res.push(true);res.err.push('');
+    }catch(e){res.push(false);res.err.push(String(e.message).slice(0,60))}
+  }
+  const ok=res.filter(Boolean).length;
+  $('#testSum').textContent=`${ok} working, ${res.length-ok} not working`;renderKeys(res);
+};
+function renderProv(){
+  const all=[{id:'gemini',name:'Gemini'},...S.providers];
+  $('#provList').innerHTML=all.map(p=>`<span style="display:inline-flex;gap:.25rem"><button class="chip press" role="tab" data-p="${p.id}" aria-selected="${S.active===p.id}">${esc(p.name)}</button>${p.id!=='gemini'?`<button class="ib press" style="width:2.25rem;height:2.25rem" data-x="${p.id}" aria-label="Remove ${esc(p.name)}">${svg('x')}</button>`:''}</span>`).join('');
+}
+$('#provList').onclick=e=>{
+  const p=e.target.closest('[data-p]'),x=e.target.closest('[data-x]');
+  if(p)S.active=p.dataset.p;
+  if(x){S.providers=S.providers.filter(v=>v.id!==x.dataset.x);if(S.active===x.dataset.x)S.active='gemini'}
+  save();renderProv();
+};
+$('#pAdd').onclick=()=>{
+  const p={id:'p'+Date.now(),name:$('#pName').value.trim(),url:$('#pUrl').value.trim(),key:$('#pKey').value.trim(),model:$('#pModel').value.trim()};
+  if(!p.name||!p.url||!p.key||!p.model)return toast('Fill in all four fields');
+  S.providers.push(p);S.active=p.id;save();renderProv();['pName','pUrl','pKey','pModel'].forEach(i=>$('#'+i).value='');toast('Provider added');
+};
+function applyTheme(){document.documentElement.dataset.theme=S.theme;$('#themeSw').setAttribute('aria-checked',S.theme==='light')}
+$('#themeSw').onclick=()=>{S.theme=S.theme==='light'?'dark':'light';save();applyTheme()};
+
+/* ---------- init ---------- */
+S.cur=null;applyTheme();renderKeys();renderProv();go('chat',false);
+speechSynthesis.onvoiceschanged=()=>{};
+</script>
+</body>
+</html>
