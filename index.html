@@ -416,7 +416,7 @@ const LIVE_MODEL='gemini-2.5-flash-native-audio-preview-12-2025';
 S.vGender=S.vGender||'female';S.vVoice=S.vVoice||'Kore';S.vTone=S.vTone||'normal';S.liveModel=S.liveModel||LIVE_MODEL;
 const VOICES={female:['Kore','Aoede','Leda','Zephyr'],male:['Puck','Charon','Fenrir','Orus']};
 const TONES={normal:['Normal',''],cheerful:['Cheerful','Speak in a cheerful, upbeat tone.'],calm:['Calm','Speak slowly in a calm, soothing tone.'],serious:['Serious','Speak in a serious, professional tone.'],angry:['Angry','Speak in an angry, grumpy tone (playful and harmless).'],cartoon:['Cartoon','Speak in an exaggerated, playful cartoon-character voice.'],whisper:['Whisper','Speak softly, almost in a whisper.']};
-let live=false,ws=null,mic=null,actx=null,proc=null,nextT=0,srcs=[],tries=0,ready=false,lines=[],uT='',aT='',fresh=false,LITE=false;
+let live=false,ws=null,mic=null,actx=null,proc=null,nextT=0,srcs=[],tries=0,ready=false,lines=[],uT='',aT='',fresh=false,rec=null,recOn=false,waiting=false,turnDone=true,gotResp=false,tmo=0,pendTxt='';
 const b64=buf=>{let t='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t)};
 const liveSys=()=>SYS+'\nVoice mode: you are talking to the user by voice. Keep replies short, natural and spoken, with no markdown or code. Reply in the language the user speaks (their preferred language is '+({'bn-BD':'Bengali','en-US':'English','hi-IN':'Hindi'}[S.lang]||'Bengali')+'). '+TONES[S.vTone][1];
 function renderVoice(){
@@ -435,19 +435,7 @@ function renderLive(){
   $('#capU').textContent=uT;$('#capA').textContent=aT;
   $('#liveLog').innerHTML=lines.slice().reverse().slice(0,8).map(t=>`<div>${esc(t)}</div>`).join('');
 }
-async function openMic(){
-  mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  actx=new (window.AudioContext||window.webkitAudioContext)();await actx.resume();
-  const src=actx.createMediaStreamSource(mic),mute=actx.createGain();mute.gain.value=0;
-  proc=actx.createScriptProcessor(2048,1,1);
-  proc.onaudioprocess=e=>{
-    if(!ready||!ws||ws.readyState!==1)return;
-    const d=e.inputBuffer.getChannelData(0),r=actx.sampleRate/16000,n=Math.floor(d.length/r),o=new Int16Array(n);
-    for(let i=0;i<n;i++){const a=Math.floor(i*r),z=Math.max(a+1,Math.floor((i+1)*r));let t=0;for(let k=a;k<z;k++)t+=d[k];const v=Math.max(-1,Math.min(1,t/(z-a)));o[i]=v<0?v*32768:v*32767}
-    ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(o.buffer),mimeType:'audio/pcm;rate=16000'}}}));
-  };
-  src.connect(proc);proc.connect(mute);mute.connect(actx.destination);
-}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function play(b){
   const bin=atob(b),n=bin.length>>1,f=new Float32Array(n);
   for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768}
@@ -455,34 +443,63 @@ function play(b){
   const sc=actx.createBufferSource();sc.buffer=buf;sc.connect(actx.destination);
   nextT=Math.max(actx.currentTime+.02,nextT);sc.start(nextT);nextT+=buf.duration;srcs.push(sc);
   $('#wave').classList.add('speak');$('#liveStat').textContent='Speaking...';
-  sc.onended=()=>{srcs=srcs.filter(x=>x!==sc);if(!srcs.length){$('#wave').classList.remove('speak');if(live&&ready)$('#liveStat').textContent='Listening...'}};
+  sc.onended=()=>{srcs=srcs.filter(x=>x!==sc);if(!srcs.length){$('#wave').classList.remove('speak');if(turnDone&&live&&ready){waiting=false;listen()}}};
 }
 function flushAudio(){srcs.forEach(x=>{x.onended=null;try{x.stop()}catch(e){}});srcs=[];nextT=0;$('#wave').classList.remove('speak')}
+/* you speak: the text appears instantly (device speech recognition) */
+function listen(){
+  if(!live||waiting||recOn||!SR)return;
+  rec=new SR();rec.lang=S.lang;rec.interimResults=true;rec.continuous=false;
+  recOn=true;$('#liveStat').textContent=ready?'Listening...':'Connecting...';
+  let txt='';
+  rec.onresult=e=>{
+    let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;
+    if(fresh){uT=aT='';fresh=false}
+    uT=txt=t;renderLive();
+  };
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){toast('Microphone permission denied');stopLive()}};
+  rec.onend=()=>{
+    recOn=false;if(!live)return;
+    const t=txt.trim();
+    if(t){if(ready)sendText(t);else{pendTxt=t;$('#liveStat').textContent='Connecting...'}return}
+    setTimeout(listen,250);
+  };
+  try{rec.start()}catch(e){recOn=false}
+}
+/* your text goes to the native-audio model over the WebSocket; it answers with voice */
+function sendText(t){
+  waiting=true;turnDone=false;gotResp=false;aT='';renderLive();
+  $('#liveStat').textContent='Thinking...';
+  ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:t}]}],turnComplete:true}}));
+  clearTimeout(tmo);tmo=setTimeout(()=>{if(waiting&&!gotResp){waiting=false;toast('No response, try again');listen()}},15000);
+}
 function connect(k){
   const key=S.keys[(S.kIdx+k)%S.keys.length];let opened=false;ready=false;
   ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key));
   const me=ws;
-  me.onopen=()=>{
-    const setup={model:'models/'+S.liveModel,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.vVoice}}}},systemInstruction:{parts:[{text:liveSys()}]},inputAudioTranscription:{},outputAudioTranscription:{}};
-    if(!LITE)setup.realtimeInputConfig={automaticActivityDetection:{startOfSpeechSensitivity:'START_SENSITIVITY_HIGH',endOfSpeechSensitivity:'END_SENSITIVITY_HIGH',prefixPaddingMs:20,silenceDurationMs:400}};
-    me.send(JSON.stringify({setup}));
-  };
+  me.onopen=()=>me.send(JSON.stringify({setup:{model:'models/'+S.liveModel,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.vVoice}}}},systemInstruction:{parts:[{text:liveSys()}]},outputAudioTranscription:{}}}));
   me.onmessage=async e=>{
     if(me!==ws)return;
     let t=e.data;if(t instanceof Blob)t=await t.text();
     let j;try{j=JSON.parse(t)}catch(_){return}
-    if(j.setupComplete){ready=true;opened=true;tries=0;S.kIdx=(S.kIdx+k)%S.keys.length;save();$('#liveStat').textContent='Listening...';return}
+    if(j.setupComplete){
+      ready=true;opened=true;tries=0;S.kIdx=(S.kIdx+k)%S.keys.length;save();
+      if(pendTxt){const p=pendTxt;pendTxt='';sendText(p)}else listen();
+      return;
+    }
     const sc=j.serverContent;if(!sc)return;
+    gotResp=true;
     if(sc.interrupted)flushAudio();
-    if(sc.inputTranscription&&sc.inputTranscription.text){if(fresh){uT=aT='';fresh=false}uT+=sc.inputTranscription.text;renderLive()}
     if(sc.outputTranscription&&sc.outputTranscription.text){aT+=sc.outputTranscription.text;renderLive()}
     ((sc.modelTurn&&sc.modelTurn.parts)||[]).forEach(p=>{if(p.inlineData&&p.inlineData.data)play(p.inlineData.data)});
-    if(sc.turnComplete){if(uT)lines.push('You: '+uT);if(aT)lines.push('DuckO: '+aT);fresh=true;renderLive()}
+    if(sc.turnComplete){
+      turnDone=true;if(uT)lines.push('You: '+uT);if(aT)lines.push('DuckO: '+aT);fresh=true;renderLive();
+      if(!srcs.length){waiting=false;listen()}
+    }
   };
   me.onclose=ev=>{
-    if(!live||me!==ws)return;ready=false;
+    if(!live||me!==ws)return;ready=false;waiting=false;
     if(!opened){
-      if(!LITE&&/unknown|invalid argument|invalid json|field/i.test(ev.reason||'')){LITE=true;return connect(k)}
       if(k+1<S.keys.length){$('#liveStat').textContent='Trying the next key...';return connect(k+1)}
       toast('Live connection failed: '+(ev.reason||'check your Gemini key and Live model').slice(0,80));return stopLive();
     }
@@ -492,21 +509,21 @@ function connect(k){
 }
 async function startLive(){
   if(!S.keys.length)return toast('Live talk needs a Gemini API key. Add one in Settings.');
-  live=true;tries=0;$('#mic').classList.add('live');$('#wave').classList.add('live');$('#liveStat').textContent='Connecting...';
-  uT=aT='';fresh=false;lines=[];renderLive();
-  connect(0);
-  try{await openMic()}catch(e){toast('Microphone permission denied');return stopLive()}
+  if(!SR)return toast('Speech recognition is not supported in this browser');
+  live=true;tries=0;pendTxt='';waiting=false;turnDone=true;uT=aT='';fresh=false;lines=[];renderLive();
+  $('#mic').classList.add('live');$('#wave').classList.add('live');$('#liveStat').textContent='Connecting...';
+  try{actx=new (window.AudioContext||window.webkitAudioContext)();await actx.resume()}catch(e){}
+  connect(0);listen();
 }
 function restartLive(){
-  if(!live||!actx)return;
+  if(!live)return;
   try{ws&&(ws.onclose=null,ws.close())}catch(e){}
-  ready=false;flushAudio();$('#liveStat').textContent='Applying voice...';connect(0);
+  ready=false;waiting=false;flushAudio();$('#liveStat').textContent='Applying voice...';connect(0);
 }
 function stopLive(){
-  live=false;ready=false;
+  live=false;ready=false;waiting=false;pendTxt='';clearTimeout(tmo);
+  try{rec&&(rec.onend=null,rec.abort())}catch(e){}rec=null;recOn=false;
   try{ws&&(ws.onclose=null,ws.close())}catch(e){}ws=null;
-  try{proc&&(proc.onaudioprocess=null,proc.disconnect())}catch(e){}proc=null;
-  try{mic&&mic.getTracks().forEach(t=>t.stop())}catch(e){}mic=null;
   flushAudio();try{actx&&actx.close()}catch(e){}actx=null;
   $('#mic').classList.remove('live');$('#wave').classList.remove('live','speak');$('#liveStat').textContent='Tap to start';
 }
